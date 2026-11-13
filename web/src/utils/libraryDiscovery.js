@@ -1,3 +1,5 @@
+import { compareCodePoint } from './compareText.js';
+
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const BOOK_PATH_PATTERN = /^data\/books\/([^/]+)\.json$/;
 const CATEGORY_PATH_PATTERN = /^data\/categories\/([^/]+)\.json$/;
@@ -232,29 +234,29 @@ function createPathError(kind, modulePath, expected, normalizedPath = null) {
 }
 
 function compareEntitySourceEntries(left, right) {
-  const bySlug = compareText(left.slug, right.slug);
+  const bySlug = compareCodePoint(left.slug, right.slug);
 
   if (bySlug !== 0) {
     return bySlug;
   }
 
-  return compareText(left.path, right.path);
+  return compareCodePoint(left.path, right.path);
 }
 
 function compareStrikeSourceEntries(left, right) {
-  const byBook = compareText(left.bookSlug, right.bookSlug);
+  const byBook = compareCodePoint(left.bookSlug, right.bookSlug);
 
   if (byBook !== 0) {
     return byBook;
   }
 
-  const byFile = compareText(left.fileStem, right.fileStem);
+  const byFile = compareCodePoint(left.fileStem, right.fileStem);
 
   if (byFile !== 0) {
     return byFile;
   }
 
-  return compareText(left.path, right.path);
+  return compareCodePoint(left.path, right.path);
 }
 
 function isPlainObject(value) {
@@ -263,19 +265,4 @@ function isPlainObject(value) {
 
 function hasOwn(object, key) {
   return Object.prototype.hasOwnProperty.call(object, key);
-}
-
-function compareText(left, right) {
-  const leftText = String(left);
-  const rightText = String(right);
-
-  if (leftText < rightText) {
-    return -1;
-  }
-
-  if (leftText > rightText) {
-    return 1;
-  }
-
-  return 0;
 }

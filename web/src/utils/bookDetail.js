@@ -1,8 +1,10 @@
+import { compareCodePoint, compareText } from './compareText.js';
+
 const STATUS_LABELS = {
   'to-read': 'Quero ler',
   reading: 'Em leitura',
   paused: 'Pausado',
-  completed: 'Concluido',
+  completed: 'Concluído',
   dropped: 'Abandonado',
 };
 
@@ -31,8 +33,8 @@ export function createBookDetail(libraryMetrics, slug) {
 
   const data = book.data || {};
   const metrics = book.metrics || {};
-  const title = metrics.title || data.title || 'Livro sem titulo';
-  const author = metrics.author || data.author || 'Autor nao informado';
+  const title = metrics.title || data.title || 'Livro sem título';
+  const author = metrics.author || data.author || 'Autor não informado';
   const category = createCategoryDetail(book, metrics);
   const status = createStatusDetail(metrics.status || data.status);
   const progress = createProgressDetail(metrics);
@@ -48,6 +50,7 @@ export function createBookDetail(libraryMetrics, slug) {
     status,
     category,
     progress,
+    strikePageDivergence: metrics.strikePageDivergence || null,
     activity,
     metrics: createMetricCards(metrics, activity),
     metadata: createMetadataItems(book, status, category, activity),
@@ -70,12 +73,13 @@ export function createTimelineEntries(strikes = [], totalPages = 0) {
       date: data.date || '',
       dateLabel: formatDate(data.date),
       pageRangeLabel: formatPageRange(data.startPage, data.endPage),
-      pagesReadLabel: `${formatNumber(data.pagesRead)} paginas documentadas`,
+      pagesReadLabel: `${formatNumber(data.pagesRead)} páginas documentadas`,
       chapter: normalizeOptionalText(data.chapter),
       durationLabel: formatDuration(data.duration),
       mood: normalizeOptionalText(data.mood),
       notes: normalizeOptionalText(data.notes),
-      progressLabel: `${formatPercentage(progressValue)} do livro pela pagina final documentada`,
+      reread: Boolean(data.reread),
+      progressLabel: `${formatPercentage(progressValue)} do livro pela página final documentada`,
       progressValue,
     };
   });
@@ -98,7 +102,7 @@ function createCategoryDetail(book, metrics) {
     slug,
     name:
       categoryData.name ||
-      (slug ? `Categoria nao carregada: ${formatSlugLabel(slug)}` : 'Categoria nao informada'),
+      (slug ? `Categoria não carregada: ${formatSlugLabel(slug)}` : 'Categoria não informada'),
     description: normalizeOptionalText(categoryData.description),
     color: categoryData.color || 'var(--color-accent-strong)',
     isMissing: Boolean(slug && !book?.category),
@@ -117,7 +121,7 @@ function createProgressDetail(metrics) {
     totalPages,
     currentPageLabel: formatNumber(currentPage),
     totalPagesLabel: formatNumber(totalPages),
-    pageSummary: `Pagina atual: ${formatNumber(currentPage)} de ${formatNumber(totalPages)} paginas`,
+    pageSummary: `Página atual: ${formatNumber(currentPage)} de ${formatNumber(totalPages)} páginas`,
   };
 }
 
@@ -143,27 +147,27 @@ function createMetricCards(metrics, activity) {
     {
       label: 'Progresso declarado',
       value: formatPercentage(metrics.progress),
-      detail: 'Percentual pela pagina atual do Book',
+      detail: 'Percentual pela página atual do Book',
     },
     {
-      label: 'Paginas documentadas',
+      label: 'Páginas documentadas',
       value: formatNumber(metrics.totalPagesRead),
       detail: 'Soma de pagesRead dos strikes',
     },
     {
-      label: 'Sessoes documentadas',
+      label: 'Sessões documentadas',
       value: formatNumber(metrics.totalStrikes),
-      detail: `${formatNumber(metrics.averagePagesPerStrike)} paginas por sessao`,
+      detail: `${formatNumber(metrics.averagePagesPerStrike)} páginas por sessão`,
     },
     {
-      label: 'Primeira sessao',
+      label: 'Primeira sessão',
       value: activity.firstStrikeLabel,
       detail: 'Primeiro strike documentado',
     },
     {
-      label: 'Ultima sessao',
+      label: 'Última sessão',
       value: activity.lastStrikeLabel,
-      detail: 'Ultimo strike documentado',
+      detail: 'Último strike documentado',
     },
   ];
 }
@@ -177,17 +181,17 @@ function createMetadataItems(book, status, category, activity) {
     createMetadataItem('Slug', book?.slug, 'code'),
     createMetadataItem('Arquivo', book?.path, 'code'),
     createMetadataItem('Idioma', data.language),
-    createMetadataItem('Ano', formatYear(data.year)),
+    createMetadataItem('Ano de publicação', formatYear(data.year)),
     createMetadataItem('Editora', data.publisher),
     createMetadataItem('ISBN', data.isbn),
-    createMetadataItem('Inicio', data.startDate ? activity.startDateLabel : ''),
+    createMetadataItem('Início', data.startDate ? activity.startDateLabel : ''),
     createMetadataItem('Fim', hasOwn(data, 'endDate') ? activity.endDateLabel : ''),
     createMetadataItem(
-      'Primeira sessao documentada',
+      'Primeira sessão documentada',
       activity.firstStrike ? activity.firstStrikeLabel : ''
     ),
     createMetadataItem(
-      'Ultima sessao documentada',
+      'Última sessão documentada',
       activity.lastStrike ? activity.lastStrikeLabel : ''
     ),
     createMetadataItem('Capa', data.coverUrl, 'link'),
@@ -246,7 +250,7 @@ function formatDate(value) {
   const dateText = normalizeOptionalText(value);
 
   if (!dateText) {
-    return 'Nao registrado';
+    return 'Não registrado';
   }
 
   const parsedDate = new Date(`${dateText}T00:00:00Z`);
@@ -259,7 +263,7 @@ function formatDate(value) {
 }
 
 function formatPageRange(startPage, endPage) {
-  return `${formatNumber(startPage)} ate ${formatNumber(endPage)}`;
+  return `${formatNumber(startPage)} até ${formatNumber(endPage)}`;
 }
 
 function formatDuration(duration) {
@@ -313,27 +317,12 @@ function toFiniteNumber(value, fallback) {
 
 function sortStrikeRecords(strikes) {
   return [...strikes].sort((left, right) => {
-    const byDate = compareText(left?.data?.date || '', right?.data?.date || '');
+    const byDate = compareCodePoint(left?.data?.date || '', right?.data?.date || '');
 
     if (byDate !== 0) {
       return byDate;
     }
 
-    return compareText(left?.path || left?.id || '', right?.path || right?.id || '');
+    return compareCodePoint(left?.path || left?.id || '', right?.path || right?.id || '');
   });
-}
-
-function compareText(left, right) {
-  const leftText = String(left).toLocaleLowerCase('pt-BR');
-  const rightText = String(right).toLocaleLowerCase('pt-BR');
-
-  if (leftText < rightText) {
-    return -1;
-  }
-
-  if (leftText > rightText) {
-    return 1;
-  }
-
-  return 0;
 }

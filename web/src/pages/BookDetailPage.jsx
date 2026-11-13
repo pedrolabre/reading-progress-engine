@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Link, useParams } from 'react-router';
 
 import BookDetail from '../components/BookDetail.jsx';
 import BookTimeline from '../components/BookTimeline.jsx';
 import {
   LIBRARY_LOAD_STATUS,
-  createLibraryLoadingState,
   loadLibraryData,
 } from '../utils/libraryLoader.js';
 import { createBookDetail } from '../utils/bookDetail.js';
@@ -13,11 +12,7 @@ import { createLibraryMetrics } from '../utils/libraryMetrics.js';
 
 function BookDetailPage() {
   const { slug } = useParams();
-  const [libraryState, setLibraryState] = useState(() => createLibraryLoadingState());
-
-  useEffect(() => {
-    setLibraryState(loadLibraryData());
-  }, []);
+  const libraryState = useMemo(() => loadLibraryData(), []);
 
   if (libraryState.status === LIBRARY_LOAD_STATUS.LOADING) {
     return <BookDetailLoadingPage slug={slug} />;
@@ -38,6 +33,7 @@ function BookDetailPage() {
 
   return (
     <section className="page-layout book-detail-page" aria-labelledby="book-detail-page-title">
+      <title>{`${detail.title} · Reading Progress Engine`}</title>
       <div className="page-header book-detail-page-header">
         <div className="page-copy">
           <p className="eyebrow">Livro</p>
@@ -56,6 +52,7 @@ function BookDetailPage() {
 function BookDetailLoadingPage({ slug }) {
   return (
     <section className="page-layout" aria-labelledby="book-detail-loading-title">
+      <title>Carregando livro · Reading Progress Engine</title>
       <div className="page-header">
         <div className="page-copy">
           <p className="eyebrow">Livro</p>
@@ -92,10 +89,11 @@ function BookDetailErrorPage({ error }) {
 
   return (
     <section className="page-layout" aria-labelledby="book-detail-error-title">
+      <title>Detalhe indisponível · Reading Progress Engine</title>
       <div className="page-header">
         <div className="page-copy">
           <p className="eyebrow">Livro</p>
-          <h1 id="book-detail-error-title">Detalhe indisponivel</h1>
+          <h1 id="book-detail-error-title">Detalhe indisponível</h1>
           <p className="page-description">{errorMessage}</p>
         </div>
         <div className="page-actions">
@@ -110,11 +108,11 @@ function BookDetailErrorPage({ error }) {
         aria-labelledby="book-detail-error-state-title"
       >
         <div>
-          <p className="panel-label">Erro recuperavel</p>
+          <p className="panel-label">Erro recuperável</p>
           <h2 id="book-detail-error-state-title">Revise os dados carregados</h2>
           <p>
             O detalhe usa os mesmos JSONs da biblioteca. Corrija o arquivo
-            indicado, regenere o indice se necessario e recarregue a pagina.
+            indicado, regenere o índice se necessário e recarregue a página.
           </p>
         </div>
         {details.length > 0 ? <BookDetailWarningList warnings={details} /> : null}
@@ -126,12 +124,13 @@ function BookDetailErrorPage({ error }) {
 function BookNotFoundPage({ detail, warnings }) {
   return (
     <section className="page-layout" aria-labelledby="book-not-found-title">
+      <title>Livro não encontrado · Reading Progress Engine</title>
       <div className="page-header">
         <div className="page-copy">
           <p className="eyebrow">Livro</p>
-          <h1 id="book-not-found-title">Livro nao encontrado</h1>
+          <h1 id="book-not-found-title">Livro não encontrado</h1>
           <p className="page-description">
-            Nao existe livro carregado com o slug <code>{detail.slug}</code>. Confira
+            Não existe livro carregado com o slug <code>{detail.slug}</code>. Confira
             a rota ou salve o JSON esperado em <code>data/books</code>.
           </p>
         </div>
@@ -158,7 +157,7 @@ function BookNotFoundPage({ detail, warnings }) {
           </p>
         </div>
         {detail.availableBooks.length > 0 ? (
-          <ul className="book-detail-available-list" aria-label="Livros disponiveis">
+          <ul className="book-detail-available-list" aria-label="Livros disponíveis">
             {detail.availableBooks.map((book) => (
               <li key={book.slug}>
                 <Link to={`/book/${book.slug}`}>{book.title}</Link>
@@ -178,8 +177,8 @@ function BookDetailWarnings({ warnings }) {
     <details className="runtime-warnings">
       <summary>{formatWarningCount(warnings.length)}</summary>
       <p className="runtime-warning-note">
-        O detalhe esta disponivel, mas alguns dados carregados pedem revisao antes
-        do proximo commit de dados.
+        O detalhe está disponível, mas alguns dados carregados pedem revisão antes
+        do próximo commit de dados.
       </p>
       <BookDetailWarningList warnings={warnings} />
     </details>
@@ -204,7 +203,7 @@ function formatLibraryErrorMessage(error) {
   const message = error?.message || '';
 
   if (!message || message === 'Library data could not be loaded.') {
-    return 'A biblioteca encontrou um JSON invalido, um caminho inesperado ou um dado obrigatorio ausente.';
+    return 'A biblioteca encontrou um JSON inválido, um caminho inesperado ou um dado obrigatório ausente.';
   }
 
   return message;

@@ -9,6 +9,8 @@ import { LIBRARY_LOAD_STATUS, loadLibraryData } from '../utils/libraryLoader.js'
 import {
   createInitialStrikeFormValues,
   createStrikeFormOutput,
+  getNextFreeStrikeSequence,
+  getSuggestedStartPage,
 } from '../utils/strikeForm.js';
 
 const REFERENCE_MODES = {
@@ -19,13 +21,18 @@ const REFERENCE_MODES = {
 function StrikeFormPage() {
   const libraryState = useMemo(() => loadLibraryData(), []);
   const bookOptions = useMemo(() => createBookOptions(libraryState), [libraryState]);
+  const booksBySlug = useMemo(() => createBooksBySlug(libraryState), [libraryState]);
   const [values, setValues] = useState(() => createInitialStrikeFormValues());
   const [bookMode, setBookMode] = useState(() =>
     bookOptions.length > 0 ? REFERENCE_MODES.EXISTING : REFERENCE_MODES.MANUAL
   );
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
-  const output = useMemo(() => createStrikeFormOutput(values), [values]);
+  const selectedBook = booksBySlug.get(values.book.trim()) || null;
+  const output = useMemo(
+    () => createStrikeFormOutput(values, { selectedBook }),
+    [values, selectedBook]
+  );
   const errorEntries = Object.entries(output.errors);
   const activeBookMode = bookOptions.length > 0 ? bookMode : REFERENCE_MODES.MANUAL;
   const selectedBookValue = bookOptions.some((option) => option.slug === values.book)
@@ -37,6 +44,50 @@ function StrikeFormPage() {
       ...current,
       [field]: value,
     }));
+  }
+
+  function handleBookSelect(nextSlug) {
+    const bookRecord = booksBySlug.get(nextSlug.trim()) || null;
+
+    setValues((current) => {
+      if (!bookRecord) {
+        return {
+          ...current,
+          book: nextSlug,
+        };
+      }
+
+      const suggestedStartPage = getSuggestedStartPage(bookRecord);
+      const nextSequence = getNextFreeStrikeSequence(bookRecord, current.date);
+
+      return {
+        ...current,
+        book: nextSlug,
+        startPage: suggestedStartPage !== null ? String(suggestedStartPage) : current.startPage,
+        sequence: String(nextSequence),
+      };
+    });
+  }
+
+  function handleDateChange(nextDate) {
+    setValues((current) => {
+      const bookRecord = booksBySlug.get(current.book.trim()) || null;
+
+      if (!bookRecord) {
+        return {
+          ...current,
+          date: nextDate,
+        };
+      }
+
+      const nextSequence = getNextFreeStrikeSequence(bookRecord, nextDate);
+
+      return {
+        ...current,
+        date: nextDate,
+        sequence: String(nextSequence),
+      };
+    });
   }
 
   function touchField(field) {
@@ -79,20 +130,26 @@ function StrikeFormPage() {
     touchField('book');
   }
 
+  function applySuggestedSequence() {
+    updateField('sequence', String(output.nextFreeSequence));
+    touchField('sequence');
+  }
+
   return (
     <section className="page-layout" aria-labelledby="strike-form-page-title">
+      <title>Novo strike · Reading Progress Engine</title>
       <div className="page-header">
         <div className="page-copy">
           <p className="eyebrow">Strike</p>
           <h1 id="strike-form-page-title">Novo strike</h1>
           <p className="page-description">
-            Gere uma sessao de leitura com paginas calculadas. Voce ainda salva o
+            Gere uma sessão de leitura com páginas calculadas. Você ainda salva o
             JSON no caminho indicado e faz o commit manualmente.
           </p>
         </div>
       </div>
 
-      <section className="strike-form-layout" aria-label="Formulario de strike">
+      <section className="strike-form-layout" aria-label="Formulário de strike">
         <form
           className="panel strike-form-panel"
           noValidate
@@ -100,14 +157,44 @@ function StrikeFormPage() {
           onSubmit={handleSubmit}
         >
           <div className="form-section-heading">
-            <p className="panel-label">Formulario</p>
-            <h2 id="strike-form-title">Sessao de leitura</h2>
+            <p className="panel-label">Formulário</p>
+            <h2 id="strike-form-title">Sessão de leitura</h2>
           </div>
 
           <div className="slug-preview" aria-live="polite">
             <span>Destino</span>
             <code className="path-chip">{output.fileInfo.path}</code>
           </div>
+
+          {selectedBook ? (
+            <div className="book-context-banner" role="status">
+              <strong>{selectedBook.data.title}</strong>
+              <span>
+                Página declarada: {selectedBook.data.currentPage} de {selectedBook.data.totalPages}
+                {getSuggestedStartPage(selectedBook) > selectedBook.data.currentPage
+                  ? ` · Última sessão até a página ${getSuggestedStartPage(selectedBook)}`
+                  : ''}
+              </span>
+            </div>
+          ) : null}
+
+          {output.hasFileCollision ? (
+            <div className="suggestion-box" role="alert">
+              <strong>Colisão de caminho detectada</strong>
+              <p>
+                Já existe uma sessão registrada em <code>{output.fileInfo.path}</code>. Use a
+                próxima sequência livre ({output.nextFreeSequence}) para evitar sobrescrever o
+                arquivo existente.
+              </p>
+              <button
+                className="button-link"
+                onClick={applySuggestedSequence}
+                type="button"
+              >
+                Usar sequência {output.nextFreeSequence}
+              </button>
+            </div>
+          ) : null}
 
           <div className="form-grid">
             <Field
@@ -116,7 +203,7 @@ function StrikeFormPage() {
               error={getVisibleError('book')}
               hint={
                 activeBookMode === REFERENCE_MODES.EXISTING
-                  ? 'O JSON grava o slug do livro selecionado'
+                  ? 'Ao selecionar, preenche página inicial e próxima sequência livre'
                   : 'Slug do livro, ex: dune'
               }
               required
@@ -124,7 +211,7 @@ function StrikeFormPage() {
               {activeBookMode === REFERENCE_MODES.EXISTING ? (
                 <select
                   onBlur={() => touchField('book')}
-                  onChange={(event) => updateField('book', event.target.value)}
+                  onChange={(event) => handleBookSelect(event.target.value)}
                   value={selectedBookValue}
                 >
                   <option value="">Selecione um livro</option>
@@ -138,7 +225,7 @@ function StrikeFormPage() {
                 <input
                   autoComplete="off"
                   onBlur={() => touchField('book')}
-                  onChange={(event) => updateField('book', event.target.value)}
+                  onChange={(event) => handleBookSelect(event.target.value)}
                   placeholder="dune"
                   type="text"
                   value={values.book}
@@ -165,7 +252,7 @@ function StrikeFormPage() {
             >
               <input
                 onBlur={() => touchField('date')}
-                onChange={(event) => updateField('date', event.target.value)}
+                onChange={(event) => handleDateChange(event.target.value)}
                 type="date"
                 value={values.date}
               />
@@ -173,13 +260,19 @@ function StrikeFormPage() {
 
             <Field
               id="startPage"
-              label="Pagina inicial"
+              label="Página inicial"
               error={getVisibleError('startPage')}
+              hint={
+                selectedBook
+                  ? `Sugestão atual: página ${getSuggestedStartPage(selectedBook)}`
+                  : undefined
+              }
               required
             >
               <input
                 inputMode="numeric"
                 min="0"
+                max={selectedBook?.data?.totalPages}
                 onBlur={() => touchField('startPage')}
                 onChange={(event) => updateField('startPage', event.target.value)}
                 placeholder="100"
@@ -190,13 +283,19 @@ function StrikeFormPage() {
 
             <Field
               id="endPage"
-              label="Pagina final"
+              label="Página final"
               error={getVisibleError('endPage')}
+              hint={
+                selectedBook?.data?.totalPages
+                  ? `Máximo: ${selectedBook.data.totalPages} páginas`
+                  : undefined
+              }
               required
             >
               <input
                 inputMode="numeric"
                 min="1"
+                max={selectedBook?.data?.totalPages}
                 onBlur={() => touchField('endPage')}
                 onChange={(event) => updateField('endPage', event.target.value)}
                 placeholder="120"
@@ -207,7 +306,7 @@ function StrikeFormPage() {
 
             <Field
               id="pagesRead"
-              label="Paginas lidas"
+              label="Páginas lidas"
               error={getVisibleError('pagesRead')}
               hint="Calculado por endPage - startPage"
               required
@@ -223,7 +322,7 @@ function StrikeFormPage() {
 
             <Field
               id="duration"
-              label="Duracao"
+              label="Duração"
               error={getVisibleError('duration')}
               hint="Minutos"
             >
@@ -238,7 +337,7 @@ function StrikeFormPage() {
               />
             </Field>
 
-            <Field id="chapter" label="Capitulo" error={getVisibleError('chapter')}>
+            <Field id="chapter" label="Capítulo" error={getVisibleError('chapter')}>
               <input
                 autoComplete="off"
                 onBlur={() => touchField('chapter')}
@@ -262,9 +361,13 @@ function StrikeFormPage() {
 
             <Field
               id="sequence"
-              label="Sequencia"
+              label="Sequência"
               error={getVisibleError('sequence')}
-              hint="So altera o nome do arquivo"
+              hint={
+                selectedBook && output.nextFreeSequence > 1
+                  ? `Próxima sequência livre na data: ${output.nextFreeSequence}`
+                  : 'Só altera o nome do arquivo'
+              }
             >
               <input
                 inputMode="numeric"
@@ -277,11 +380,23 @@ function StrikeFormPage() {
               />
             </Field>
 
+            <div className="form-field form-field-wide form-field-checkbox">
+              <label htmlFor="reread">
+                <input
+                  checked={values.reread}
+                  id="reread"
+                  onChange={(event) => updateField('reread', event.target.checked)}
+                  type="checkbox"
+                />
+                <span>Sessão de releitura (permite sobrepor páginas já lidas)</span>
+              </label>
+            </div>
+
             <Field id="notes" label="Notas" error={getVisibleError('notes')} wide>
               <textarea
                 onBlur={() => touchField('notes')}
                 onChange={(event) => updateField('notes', event.target.value)}
-                placeholder="Observacoes livres sobre a sessao."
+                placeholder="Observações livres sobre a sessão."
                 rows="5"
                 value={values.notes}
               />
@@ -298,12 +413,12 @@ function StrikeFormPage() {
           </div>
         </form>
 
-        <aside
+        <section
           className="panel panel-compact generation-preview strike-preview-panel"
           aria-labelledby="strike-output-title"
         >
           <h2 className="panel-label" id="strike-output-title">
-            Saida
+            Saída
           </h2>
           <dl className="file-summary">
             <div>
@@ -322,16 +437,55 @@ function StrikeFormPage() {
 
           {output.isValid ? (
             <>
-              <div className="file-actions" aria-label={`Acoes para ${output.fileInfo.fileName}`}>
+              <div className="file-actions" aria-label={`Ações para ${output.fileInfo.fileName}`}>
                 <CopyButton text={output.json} />
                 <DownloadButton content={output.json} fileName={output.fileInfo.fileName} />
               </div>
               <JsonPreview json={output.json} title="Strike JSON" />
+
+              {output.updatedBook ? (
+                <section
+                  className="updated-book-suggestion"
+                  aria-labelledby="updated-book-output-title"
+                >
+                  <h3 className="panel-label" id="updated-book-output-title">
+                    JSON atualizado do livro
+                  </h3>
+                  <p className="updated-book-note">
+                    {output.updatedBook.reachedEnd
+                      ? 'Esta sessão alcança a última página do livro. Atualize o arquivo do livro com o JSON sugerido abaixo:'
+                      : 'Atualize o arquivo do livro para manter currentPage sincronizado com esta sessão:'}
+                  </p>
+                  <ul className="updated-book-changes">
+                    {output.updatedBook.changes.map((change) => (
+                      <li key={change}>
+                        <code>{change}</code>
+                      </li>
+                    ))}
+                  </ul>
+                  <FileInfo {...output.updatedBook.fileInfo} />
+                  <div
+                    className="file-actions"
+                    aria-label={`Ações para ${output.updatedBook.fileInfo.fileName}`}
+                  >
+                    <CopyButton
+                      label="Copiar Book JSON"
+                      text={output.updatedBook.json}
+                    />
+                    <DownloadButton
+                      content={output.updatedBook.json}
+                      fileName={output.updatedBook.fileInfo.fileName}
+                      label="Baixar Book JSON"
+                    />
+                  </div>
+                  <JsonPreview json={output.updatedBook.json} title="Book JSON atualizado" />
+                </section>
+              ) : null}
             </>
           ) : (
             <div className="form-summary" role={submitted ? 'alert' : 'status'}>
-              <strong>JSON ainda invalido</strong>
-              <p>Corrija os campos listados para liberar copia, download e preview.</p>
+              <strong>JSON ainda inválido</strong>
+              <p>Corrija os campos listados para liberar cópia, download e preview.</p>
               <ul>
                 {errorEntries.map(([field, message]) => (
                   <li key={field}>{message}</li>
@@ -339,7 +493,7 @@ function StrikeFormPage() {
               </ul>
             </div>
           )}
-        </aside>
+        </section>
       </section>
     </section>
   );
@@ -358,6 +512,14 @@ function createBookOptions(libraryState) {
       slug: book.slug,
     };
   });
+}
+
+function createBooksBySlug(libraryState) {
+  if (libraryState.status !== LIBRARY_LOAD_STATUS.SUCCESS) {
+    return new Map();
+  }
+
+  return libraryState.data.booksBySlug || new Map();
 }
 
 function getLibraryLoadError(libraryState) {
@@ -385,7 +547,7 @@ function Field({ children, error, hint, id, label, required = false, wide = fals
         {required ? (
           <>
             <span aria-hidden="true">*</span>
-            <span className="visually-hidden">obrigatorio</span>
+            <span className="visually-hidden">obrigatório</span>
           </>
         ) : null}
       </label>

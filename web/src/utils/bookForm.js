@@ -82,9 +82,9 @@ function validateBookForm(values, slug) {
   const errors = {};
 
   if (!values.title) {
-    errors.title = 'Informe o titulo.';
+    errors.title = 'Informe o título.';
   } else if (!slug) {
-    errors.title = 'O titulo precisa gerar um slug valido.';
+    errors.title = 'O título precisa gerar um slug válido.';
   }
 
   if (!values.author) {
@@ -92,19 +92,19 @@ function validateBookForm(values, slug) {
   }
 
   if (values.totalPages === undefined) {
-    errors.totalPages = 'Informe o total de paginas.';
+    errors.totalPages = 'Informe o total de páginas.';
   } else if (!Number.isInteger(values.totalPages)) {
-    errors.totalPages = 'Use um numero inteiro.';
+    errors.totalPages = 'Use um número inteiro.';
   } else if (values.totalPages < 1) {
-    errors.totalPages = 'Use pelo menos 1 pagina.';
+    errors.totalPages = 'Use pelo menos 1 página.';
   }
 
   if (values.currentPage === undefined) {
-    errors.currentPage = 'Informe a pagina atual.';
+    errors.currentPage = 'Informe a página atual.';
   } else if (!Number.isInteger(values.currentPage)) {
-    errors.currentPage = 'Use um numero inteiro.';
+    errors.currentPage = 'Use um número inteiro.';
   } else if (values.currentPage < 0) {
-    errors.currentPage = 'A pagina atual nao pode ser negativa.';
+    errors.currentPage = 'A página atual não pode ser negativa.';
   }
 
   if (
@@ -113,24 +113,24 @@ function validateBookForm(values, slug) {
     Number.isInteger(values.currentPage) &&
     values.currentPage > values.totalPages
   ) {
-    errors.currentPage = 'A pagina atual nao pode passar do total.';
+    errors.currentPage = 'A página atual não pode passar do total.';
   }
 
   if (!BOOK_STATUS_OPTIONS.some((option) => option.value === values.status)) {
-    errors.status = 'Escolha um status valido.';
+    errors.status = 'Escolha um status válido.';
   }
 
   if (!values.category) {
     errors.category = 'Informe o slug da categoria.';
   } else if (!SLUG_PATTERN.test(values.category)) {
-    errors.category = 'Use slug em kebab-case, sem espacos ou acentos.';
+    errors.category = 'Use slug em kebab-case, sem espaços ou acentos.';
   }
 
-  validateSlugList(errors, 'genres', values.genres, 'Generos');
+  validateSlugList(errors, 'genres', values.genres, 'Gêneros');
   validateSlugList(errors, 'tags', values.tags, 'Tags');
 
   if (values.language && !LANGUAGE_PATTERN.test(values.language)) {
-    errors.language = 'Use codigo ISO 639-1 com duas letras minusculas.';
+    errors.language = 'Use código ISO 639-1 com duas letras minúsculas.';
   }
 
   validateDate(errors, 'startDate', values.startDate, 'Use data no formato YYYY-MM-DD.');
@@ -143,18 +143,18 @@ function validateBookForm(values, slug) {
     isValidDate(values.endDate) &&
     values.endDate < values.startDate
   ) {
-    errors.endDate = 'A data final nao pode vir antes da data inicial.';
+    errors.endDate = 'A data final não pode vir antes da data inicial.';
   }
 
   if (values.isbn && !ISBN_PATTERN.test(values.isbn)) {
-    errors.isbn = 'Use ISBN-10 ou ISBN-13 com digitos, hifens ou espacos.';
+    errors.isbn = 'Use ISBN-10 ou ISBN-13 com dígitos, hífens ou espaços.';
   }
 
   if (values.year !== undefined) {
     if (!Number.isInteger(values.year)) {
       errors.year = 'Use um ano inteiro.';
     } else if (values.year < 1000 || values.year > 9999) {
-      errors.year = 'Use um ano com quatro digitos.';
+      errors.year = 'Use um ano com quatro dígitos.';
     }
   }
 
@@ -231,7 +231,7 @@ function validateSlugList(errors, field, list, label) {
   const invalid = list.find((item) => !SLUG_PATTERN.test(item));
 
   if (invalid) {
-    errors[field] = `${label}: "${invalid}" nao e um slug valido.`;
+    errors[field] = `${label}: "${invalid}" não é um slug válido.`;
     return;
   }
 

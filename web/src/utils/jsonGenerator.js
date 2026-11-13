@@ -27,6 +27,7 @@ const FIELD_ORDER = {
     'duration',
     'notes',
     'mood',
+    'reread',
   ],
   category: ['name', 'slug', 'description', 'color'],
 };

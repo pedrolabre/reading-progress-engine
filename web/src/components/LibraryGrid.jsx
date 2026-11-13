@@ -13,7 +13,7 @@ function LibraryGrid({ books = [] }) {
         <div>
           <h3>Nenhum livro registrado</h3>
           <p>
-            Use o gerador, salve o arquivo em <code>data/books</code> e faca o
+            Use o gerador, salve o arquivo em <code>data/books</code> e faça o
             commit manualmente depois de revisar o JSON.
           </p>
         </div>

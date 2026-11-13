@@ -112,6 +112,19 @@ function validateNode(value, schema, rootSchema, location, errors) {
 
   if (schema.$ref) {
     validateNode(value, resolveRef(schema.$ref, rootSchema), rootSchema, location, errors);
+
+    const siblingSchema = {};
+
+    for (const [key, val] of Object.entries(schema)) {
+      if (key !== '$ref') {
+        siblingSchema[key] = val;
+      }
+    }
+
+    if (Object.keys(siblingSchema).length > 0) {
+      validateNode(value, siblingSchema, rootSchema, location, errors);
+    }
+
     return;
   }
 
@@ -327,8 +340,8 @@ function isValidUtcTimestamp(value) {
 
 function isValidUri(value) {
   try {
-    new URL(value);
-    return true;
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
   } catch (_error) {
     return false;
   }
@@ -370,6 +383,7 @@ function scanSchemaKeywords(schema, location, errors) {
 
 function validateProject(rootDir = DEFAULT_ROOT, options = {}) {
   const includeLibrary = options.includeLibrary !== false;
+  const checkLibrary = options.checkLibrary === true;
   const errors = [];
   const warnings = [];
 
@@ -396,8 +410,12 @@ function validateProject(rootDir = DEFAULT_ROOT, options = {}) {
       validateLibraryIfPresent(rootDir, schemas, data, errors);
     }
 
-    validateCrossReferences(data, errors);
+    validateCrossReferences(data, errors, rootDir);
     collectCoherenceWarnings(data, warnings, rootDir);
+
+    if (checkLibrary && includeLibrary && errors.length === 0) {
+      validateLibraryFreshness(rootDir, data, errors);
+    }
   }
 
   const sortedWarnings = [...warnings].sort(compareWarnings);
@@ -533,11 +551,28 @@ function addSchemaErrors(label, schemaErrors, errors) {
   }
 }
 
-function validateCrossReferences(data, errors) {
-  validateCategoryPaths(data, errors);
-  validateBookPathsAndProgress(data, errors);
-  validateStrikePathsAndPages(data, errors);
-  validatePageIntervalOverlaps(data, errors);
+function validateCrossReferences(data, errors, rootDir = DEFAULT_ROOT) {
+  validateCategoryPaths(data, errors, rootDir);
+  validateBookPathsAndProgress(data, errors, rootDir);
+  validateStrikePathsAndPages(data, errors, rootDir);
+  validatePageIntervalOverlaps(data, errors, rootDir);
+}
+
+function validateLibraryFreshness(rootDir, data, errors) {
+  const libraryPath = path.join(rootDir, 'data', 'library.json');
+  const label = relativePath(rootDir, libraryPath);
+
+  if (!data.library) {
+    errors.push(`${label}: generated library index is missing; run "node scripts/generate-library.js"`);
+    return;
+  }
+
+  const { buildLibrary } = require('./generate-library');
+  const expectedLibrary = buildLibrary(rootDir);
+
+  if (JSON.stringify(data.library.data) !== JSON.stringify(expectedLibrary)) {
+    errors.push(`${label}: generated library index is out of date; run "node scripts/generate-library.js"`);
+  }
 }
 
 function collectCoherenceWarnings(data, warnings, rootDir) {
@@ -638,9 +673,9 @@ function collectLatestStrikePageWarnings(data, warnings, rootDir) {
   }
 }
 
-function validateCategoryPaths(data, errors) {
+function validateCategoryPaths(data, errors, rootDir = DEFAULT_ROOT) {
   for (const category of data.categories.values()) {
-    const label = relativePath(DEFAULT_ROOT, category.filePath);
+    const label = relativePath(rootDir, category.filePath);
 
     if (category.slug !== category.data.slug) {
       errors.push(`${label}: file slug "${category.slug}" must match category.slug "${category.data.slug}"`);
@@ -648,9 +683,9 @@ function validateCategoryPaths(data, errors) {
   }
 }
 
-function validateBookPathsAndProgress(data, errors) {
+function validateBookPathsAndProgress(data, errors, rootDir = DEFAULT_ROOT) {
   for (const book of data.books.values()) {
-    const label = relativePath(DEFAULT_ROOT, book.filePath);
+    const label = relativePath(rootDir, book.filePath);
     const expectedSlug = trySlugify(book.data.title, label, errors);
 
     if (!SLUG_PATTERN.test(book.slug)) {
@@ -675,20 +710,20 @@ function validateBookPathsAndProgress(data, errors) {
   }
 }
 
-function validateStrikePathsAndPages(data, errors) {
+function validateStrikePathsAndPages(data, errors, rootDir = DEFAULT_ROOT) {
   for (const [parentSlug, strikes] of data.strikesByBook.entries()) {
     const book = data.books.get(parentSlug);
 
     if (!book) {
       for (const strike of strikes) {
-        errors.push(`${relativePath(DEFAULT_ROOT, strike.filePath)}: parent book "${parentSlug}" does not exist in data/books`);
+        errors.push(`${relativePath(rootDir, strike.filePath)}: parent book "${parentSlug}" does not exist in data/books`);
       }
 
       continue;
     }
 
     for (const strike of strikes) {
-      const label = relativePath(DEFAULT_ROOT, strike.filePath);
+      const label = relativePath(rootDir, strike.filePath);
       const fileStem = path.basename(strike.filePath, '.json');
 
       if (strike.data.book !== parentSlug) {
@@ -714,29 +749,42 @@ function validateStrikePathsAndPages(data, errors) {
   }
 }
 
-function validatePageIntervalOverlaps(data, errors) {
+function validatePageIntervalOverlaps(data, errors, rootDir = DEFAULT_ROOT) {
   for (const [bookSlug, strikes] of data.strikesByBook.entries()) {
-    const sorted = [...strikes].sort((left, right) => {
+    const nonRereadStrikes = strikes.filter((strike) => strike.data.reread !== true);
+
+    const sorted = [...nonRereadStrikes].sort((left, right) => {
       const byStart = left.data.startPage - right.data.startPage;
 
       if (byStart !== 0) {
         return byStart;
       }
 
-      return left.data.endPage - right.data.endPage;
+      const byEnd = left.data.endPage - right.data.endPage;
+
+      if (byEnd !== 0) {
+        return byEnd;
+      }
+
+      return compareStrikeChronology(left, right, rootDir);
     });
 
+    let maxEndStrike = sorted[0] || null;
+
     for (let index = 1; index < sorted.length; index += 1) {
-      const previous = sorted[index - 1];
       const current = sorted[index];
 
-      if (current.data.startPage < previous.data.endPage) {
+      if (current.data.startPage < maxEndStrike.data.endPage) {
         errors.push(
-          `${relativePath(DEFAULT_ROOT, current.filePath)}: page interval overlaps with ${relativePath(
-            DEFAULT_ROOT,
-            previous.filePath
+          `${relativePath(rootDir, current.filePath)}: page interval overlaps with ${relativePath(
+            rootDir,
+            maxEndStrike.filePath
           )} for ${bookSlug}`
         );
+      }
+
+      if (current.data.endPage > maxEndStrike.data.endPage) {
+        maxEndStrike = current;
       }
     }
   }
@@ -866,15 +914,6 @@ function printReport(report) {
   printWarnings(report.warnings);
 }
 
-if (require.main === module) {
-  const report = validateProject(DEFAULT_ROOT);
-  printReport(report);
-
-  if (!report.ok) {
-    process.exit(1);
-  }
-}
-
 module.exports = {
   DEFAULT_ROOT,
   formatWarning,
@@ -884,3 +923,13 @@ module.exports = {
   validateJsonSchema,
   validateProject,
 };
+
+if (require.main === module) {
+  const checkLibrary = process.argv.includes('--check-library');
+  const report = validateProject(DEFAULT_ROOT, { checkLibrary });
+  printReport(report);
+
+  if (!report.ok) {
+    process.exit(1);
+  }
+}

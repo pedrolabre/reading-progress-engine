@@ -12,7 +12,7 @@ function BookDetail({ detail }) {
             <p className="panel-label">Resumo do livro</p>
             <h2 id="book-detail-summary-title">Progresso declarado</h2>
             <p>
-              Baseado na pagina atual declarada no Book, separado das sessoes
+              Baseado na página atual declarada no Book, separado das sessões
               documentadas em strikes.
             </p>
           </div>
@@ -55,12 +55,26 @@ function BookDetail({ detail }) {
           </div>
         </div>
 
-        <dl className="book-detail-metrics" aria-label={`Metricas de ${detail.title}`}>
+        {detail.strikePageDivergence ? (
+          <div className="book-divergence-warning" role="status">
+            <strong>Atenção — progresso declarado defasado</strong>
+            <p>
+              Sessão registrada até a página {detail.strikePageDivergence.strikeEndPage}; livro
+              declarado na página {detail.strikePageDivergence.currentPage}. Atualize{' '}
+              <code>currentPage</code> em <code>{detail.path}</code> e regenere{' '}
+              <code>data/library.json</code>.
+            </p>
+          </div>
+        ) : null}
+
+        <dl className="book-detail-metrics" aria-label={`Métricas de ${detail.title}`}>
           {detail.metrics.map((metric) => (
             <div key={metric.label}>
               <dt>{metric.label}</dt>
-              <dd>{metric.value}</dd>
-              <span>{metric.detail}</span>
+              <dd>
+                {metric.value}
+                <span>{metric.detail}</span>
+              </dd>
             </div>
           ))}
         </dl>
@@ -94,12 +108,12 @@ function BookDetail({ detail }) {
       <section className="book-detail-panel" aria-labelledby="book-detail-classification-title">
         <header className="book-detail-section-header">
           <div>
-            <p className="panel-label">Classificacao</p>
-            <h2 id="book-detail-classification-title">Generos e tags</h2>
+            <p className="panel-label">Classificação</p>
+            <h2 id="book-detail-classification-title">Gêneros e tags</h2>
           </div>
         </header>
 
-        <BookChipGroup emptyText="Sem generos registrados" items={detail.genres} label="Generos" />
+        <BookChipGroup emptyText="Sem gêneros registrados" items={detail.genres} label="Gêneros" />
         <BookChipGroup emptyText="Sem tags registradas" items={detail.tags} label="Tags" />
 
         {detail.category.isMissing ? (

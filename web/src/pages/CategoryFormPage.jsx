@@ -76,18 +76,19 @@ function CategoryFormPage() {
 
   return (
     <section className="page-layout" aria-labelledby="category-form-page-title">
+      <title>Nova categoria · Reading Progress Engine</title>
       <div className="page-header">
         <div className="page-copy">
           <p className="eyebrow">Category</p>
           <h1 id="category-form-page-title">Nova categoria</h1>
           <p className="page-description">
-            Gere um JSON de categoria. Voce ainda salva o arquivo no caminho
+            Gere um JSON de categoria. Você ainda salva o arquivo no caminho
             indicado e faz o commit manualmente.
           </p>
         </div>
       </div>
 
-      <section className="category-form-layout" aria-label="Formulario de categoria">
+      <section className="category-form-layout" aria-label="Formulário de categoria">
         <form
           className="panel category-form-panel"
           noValidate
@@ -95,8 +96,8 @@ function CategoryFormPage() {
           onSubmit={handleSubmit}
         >
           <div className="form-section-heading">
-            <p className="panel-label">Formulario</p>
-            <h2 id="category-form-title">Classificacao</h2>
+            <p className="panel-label">Formulário</p>
+            <h2 id="category-form-title">Classificação</h2>
           </div>
 
           <div className="slug-preview" aria-live="polite">
@@ -145,7 +146,7 @@ function CategoryFormPage() {
               value={values.color}
             />
 
-            <Field id="description" label="Descricao" error={getVisibleError('description')} wide>
+            <Field id="description" label="Descrição" error={getVisibleError('description')} wide>
               <textarea
                 onBlur={() => touchField('description')}
                 onChange={(event) => updateField('description', event.target.value)}
@@ -174,12 +175,12 @@ function CategoryFormPage() {
           </div>
         </form>
 
-        <aside
+        <section
           className="panel panel-compact generation-preview category-preview-panel"
           aria-labelledby="category-output-title"
         >
           <h2 className="panel-label" id="category-output-title">
-            Saida
+            Saída
           </h2>
           <dl className="file-summary">
             <div>
@@ -198,7 +199,7 @@ function CategoryFormPage() {
 
           {output.isValid ? (
             <>
-              <div className="file-actions" aria-label={`Acoes para ${output.fileInfo.fileName}`}>
+              <div className="file-actions" aria-label={`Ações para ${output.fileInfo.fileName}`}>
                 <CopyButton text={output.json} />
                 <DownloadButton content={output.json} fileName={output.fileInfo.fileName} />
               </div>
@@ -206,8 +207,8 @@ function CategoryFormPage() {
             </>
           ) : (
             <div className="form-summary" role={submitted ? 'alert' : 'status'}>
-              <strong>JSON ainda invalido</strong>
-              <p>Corrija os campos listados para liberar copia, download e preview.</p>
+              <strong>JSON ainda inválido</strong>
+              <p>Corrija os campos listados para liberar cópia, download e preview.</p>
               <ul>
                 {errorEntries.map(([field, message]) => (
                   <li key={field}>{message}</li>
@@ -215,7 +216,7 @@ function CategoryFormPage() {
               </ul>
             </div>
           )}
-        </aside>
+        </section>
       </section>
     </section>
   );
@@ -238,7 +239,7 @@ function Field({ children, error, hint, id, label, required = false, wide = fals
         {required ? (
           <>
             <span aria-hidden="true">*</span>
-            <span className="visually-hidden">obrigatorio</span>
+            <span className="visually-hidden">obrigatório</span>
           </>
         ) : null}
       </label>

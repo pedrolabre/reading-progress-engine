@@ -1,3 +1,5 @@
+import { compareCodePoint, compareText } from './compareText.js';
+
 export const LIBRARY_SORT = {
   RECENT_ACTIVITY: 'recent-activity',
   OLDEST_ACTIVITY: 'oldest-activity',
@@ -21,8 +23,8 @@ export const LIBRARY_SORT_OPTIONS = [
   },
   {
     id: LIBRARY_SORT.TITLE_ASC,
-    label: 'Titulo A-Z',
-    activeText: 'Ordem ativa: titulo em ordem alfabetica',
+    label: 'Título A-Z',
+    activeText: 'Ordem ativa: título em ordem alfabética',
   },
   {
     id: LIBRARY_SORT.PROGRESS_DESC,
@@ -91,7 +93,7 @@ function compareByStatus(left, right) {
     return byStatus;
   }
 
-  return compareText(left?.metrics?.status || '', right?.metrics?.status || '');
+  return compareCodePoint(left?.metrics?.status || '', right?.metrics?.status || '');
 }
 
 function compareByTitleAndSlug(left, right) {
@@ -101,12 +103,12 @@ function compareByTitleAndSlug(left, right) {
     return byTitle;
   }
 
-  return compareText(left?.slug || '', right?.slug || '');
+  return compareCodePoint(left?.slug || '', right?.slug || '');
 }
 
 function compareDatesDescendingMissingLast(leftDate, rightDate) {
   if (leftDate && rightDate) {
-    return compareText(rightDate, leftDate);
+    return compareCodePoint(rightDate, leftDate);
   }
 
   if (leftDate) {
@@ -122,7 +124,7 @@ function compareDatesDescendingMissingLast(leftDate, rightDate) {
 
 function compareDatesAscendingMissingLast(leftDate, rightDate) {
   if (leftDate && rightDate) {
-    return compareText(leftDate, rightDate);
+    return compareCodePoint(leftDate, rightDate);
   }
 
   if (leftDate) {
@@ -146,19 +148,4 @@ function getStatusRank(status) {
 
 function toFiniteNumber(value, fallback) {
   return Number.isFinite(value) ? value : fallback;
-}
-
-function compareText(left, right) {
-  const leftText = String(left).toLocaleLowerCase('pt-BR');
-  const rightText = String(right).toLocaleLowerCase('pt-BR');
-
-  if (leftText < rightText) {
-    return -1;
-  }
-
-  if (leftText > rightText) {
-    return 1;
-  }
-
-  return 0;
 }

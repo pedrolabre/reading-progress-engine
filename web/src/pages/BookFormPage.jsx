@@ -95,18 +95,19 @@ function BookFormPage() {
 
   return (
     <section className="page-layout" aria-labelledby="book-form-page-title">
+      <title>Novo livro · Reading Progress Engine</title>
       <div className="page-header">
         <div className="page-copy">
           <p className="eyebrow">Book</p>
           <h1 id="book-form-page-title">Novo livro</h1>
           <p className="page-description">
-            Gere um JSON de livro. Voce ainda salva o arquivo no caminho indicado e
+            Gere um JSON de livro. Você ainda salva o arquivo no caminho indicado e
             faz o commit manualmente.
           </p>
         </div>
       </div>
 
-      <section className="book-form-layout" aria-label="Formulario de livro">
+      <section className="book-form-layout" aria-label="Formulário de livro">
         <form
           className="panel book-form-panel"
           noValidate
@@ -114,7 +115,7 @@ function BookFormPage() {
           onSubmit={handleSubmit}
         >
           <div className="form-section-heading">
-            <p className="panel-label">Formulario</p>
+            <p className="panel-label">Formulário</p>
             <h2 id="book-form-title">Metadados</h2>
           </div>
 
@@ -126,7 +127,7 @@ function BookFormPage() {
           <div className="form-grid">
             <Field
               id="title"
-              label="Titulo"
+              label="Título"
               error={getVisibleError('title')}
               required
             >
@@ -158,7 +159,7 @@ function BookFormPage() {
 
             <Field
               id="totalPages"
-              label="Total de paginas"
+              label="Total de páginas"
               error={getVisibleError('totalPages')}
               required
             >
@@ -175,7 +176,7 @@ function BookFormPage() {
 
             <Field
               id="currentPage"
-              label="Pagina atual"
+              label="Página atual"
               error={getVisibleError('currentPage')}
               required
             >
@@ -258,9 +259,9 @@ function BookFormPage() {
 
             <Field
               id="genres"
-              label="Generos"
+              label="Gêneros"
               error={getVisibleError('genres')}
-              hint="Lista separada por virgulas"
+              hint="Lista separada por vírgulas"
             >
               <input
                 autoComplete="off"
@@ -276,7 +277,7 @@ function BookFormPage() {
               id="language"
               label="Idioma"
               error={getVisibleError('language')}
-              hint="Duas letras minusculas"
+              hint="Duas letras minúsculas"
             >
               <input
                 autoComplete="off"
@@ -337,7 +338,7 @@ function BookFormPage() {
               />
             </Field>
 
-            <Field id="year" label="Ano" error={getVisibleError('year')}>
+            <Field id="year" label="Ano de publicação" error={getVisibleError('year')}>
               <input
                 inputMode="numeric"
                 max="9999"
@@ -350,7 +351,7 @@ function BookFormPage() {
               />
             </Field>
 
-            <Field id="tags" label="Tags" error={getVisibleError('tags')} hint="Lista separada por virgulas">
+            <Field id="tags" label="Tags" error={getVisibleError('tags')} hint="Lista separada por vírgulas">
               <input
                 autoComplete="off"
                 onBlur={() => touchField('tags')}
@@ -376,7 +377,7 @@ function BookFormPage() {
               <textarea
                 onBlur={() => touchField('notes')}
                 onChange={(event) => updateField('notes', event.target.value)}
-                placeholder="Observacoes livres sobre esta edicao."
+                placeholder="Observações livres sobre esta edição."
                 rows="4"
                 value={values.notes}
               />
@@ -393,12 +394,12 @@ function BookFormPage() {
           </div>
         </form>
 
-        <aside
+        <section
           className="panel panel-compact generation-preview book-preview-panel"
           aria-labelledby="book-output-title"
         >
           <h2 className="panel-label" id="book-output-title">
-            Saida
+            Saída
           </h2>
           <dl className="file-summary">
             <div>
@@ -425,7 +426,7 @@ function BookFormPage() {
 
           {output.isValid ? (
             <>
-              <div className="file-actions" aria-label={`Acoes para ${output.fileInfo.fileName}`}>
+              <div className="file-actions" aria-label={`Ações para ${output.fileInfo.fileName}`}>
                 <CopyButton text={output.json} />
                 <DownloadButton content={output.json} fileName={output.fileInfo.fileName} />
               </div>
@@ -433,8 +434,8 @@ function BookFormPage() {
             </>
           ) : (
             <div className="form-summary" role={submitted ? 'alert' : 'status'}>
-              <strong>JSON ainda invalido</strong>
-              <p>Corrija os campos listados para liberar copia, download e preview.</p>
+              <strong>JSON ainda inválido</strong>
+              <p>Corrija os campos listados para liberar cópia, download e preview.</p>
               <ul>
                 {errorEntries.map(([field, message]) => (
                   <li key={field}>{message}</li>
@@ -442,7 +443,7 @@ function BookFormPage() {
               </ul>
             </div>
           )}
-        </aside>
+        </section>
       </section>
     </section>
   );
@@ -488,7 +489,7 @@ function Field({ children, error, hint, id, label, required = false, wide = fals
         {required ? (
           <>
             <span aria-hidden="true">*</span>
-            <span className="visually-hidden">obrigatorio</span>
+            <span className="visually-hidden">obrigatório</span>
           </>
         ) : null}
       </label>
@@ -510,7 +511,7 @@ function Field({ children, error, hint, id, label, required = false, wide = fals
 function SuggestionBox({ onApplyCurrentPage, onApplyEndDate, suggestions }) {
   return (
     <div className="suggestion-box" role="status">
-      <strong>Sugestoes para completed</strong>
+      <strong>Sugestões para completed</strong>
       <ul>
         {suggestions.map((suggestion) => (
           <li key={suggestion.id}>

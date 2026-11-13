@@ -65,10 +65,10 @@ function validateCategoryForm(values) {
   if (!values.slug) {
     errors.slug = 'Informe o slug da categoria.';
   } else if (!SLUG_PATTERN.test(values.slug)) {
-    errors.slug = 'Use slug em kebab-case, sem espacos ou acentos.';
+    errors.slug = 'Use slug em kebab-case, sem espaços ou acentos.';
   }
 
-  validateOptionalText(errors, 'description', values.rawText.description, 'Descricao');
+  validateOptionalText(errors, 'description', values.rawText.description, 'Descrição');
 
   if (values.rawText.color && values.rawText.color.trim() === '') {
     errors.color = 'Cor precisa usar #RRGGBB ou ficar vazia.';

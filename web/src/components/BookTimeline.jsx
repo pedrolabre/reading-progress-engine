@@ -7,7 +7,7 @@ function BookTimeline({ entries = [], title }) {
       <header className="book-detail-section-header">
         <div>
           <p className="panel-label">Timeline</p>
-          <h2 id="book-timeline-title">Sessoes documentadas em ordem cronologica</h2>
+          <h2 id="book-timeline-title">Sessões documentadas em ordem cronológica</h2>
           <p>{formatTimelineCount(entries.length)}</p>
         </div>
       </header>
@@ -18,15 +18,15 @@ function BookTimeline({ entries = [], title }) {
             0
           </span>
           <div>
-            <h3>Nenhuma sessao documentada</h3>
+            <h3>Nenhuma sessão documentada</h3>
             <p>
-              Este livro ainda nao tem sessoes documentadas em{' '}
+              Este livro ainda não tem sessões documentadas em{' '}
               <code>data/strikes</code>. Gere um strike, salve no caminho indicado
-              e faca o commit manualmente.
+              e faça o commit manualmente.
             </p>
           </div>
           <Link className="button-link button-link-primary" to="/new/strike">
-            Registrar sessao
+            Registrar sessão
           </Link>
         </div>
       ) : (
@@ -46,7 +46,7 @@ function BookTimeline({ entries = [], title }) {
                   <div
                     className="book-progress-track"
                     role="progressbar"
-                    aria-label={`Posicao documentada apos a sessao de ${entry.dateLabel}`}
+                    aria-label={`Posição documentada após a sessão de ${entry.dateLabel}`}
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={entry.progressValue}
@@ -67,7 +67,7 @@ function BookTimeline({ entries = [], title }) {
                   </div>
                   {entry.durationLabel ? (
                     <div>
-                      <dt>Duracao</dt>
+                      <dt>Duração</dt>
                       <dd>{entry.durationLabel}</dd>
                     </div>
                   ) : null}
@@ -75,6 +75,12 @@ function BookTimeline({ entries = [], title }) {
                     <div>
                       <dt>Mood</dt>
                       <dd>{entry.mood}</dd>
+                    </div>
+                  ) : null}
+                  {entry.reread ? (
+                    <div>
+                      <dt>Tipo</dt>
+                      <dd>Releitura</dd>
                     </div>
                   ) : null}
                 </dl>
@@ -91,12 +97,12 @@ function BookTimeline({ entries = [], title }) {
 
 function formatTimelineCount(count) {
   if (count === 0) {
-    return 'Nenhuma sessao documentada para este livro.';
+    return 'Nenhuma sessão documentada para este livro.';
   }
 
   return count === 1
-    ? '1 sessao documentada.'
-    : `${count} sessoes documentadas.`;
+    ? '1 sessão documentada.'
+    : `${count} sessões documentadas.`;
 }
 
 export default BookTimeline;

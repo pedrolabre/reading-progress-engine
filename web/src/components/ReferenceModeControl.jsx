@@ -12,7 +12,7 @@ function ReferenceModeControl({
 }) {
   return (
     <fieldset className="reference-mode-control form-field-wide">
-      <legend>Referencia</legend>
+      <legend>Referência</legend>
       <div className="reference-mode-options">
         <label className={mode === existingModeValue ? 'is-active' : undefined}>
           <input

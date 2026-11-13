@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2025-09-03T00:00:00Z",
+  "generatedAt": "2026-07-17T00:00:00Z",
   "totalBooks": 1,
-  "totalPagesRead": 0,
+  "totalPagesRead": 9,
   "booksCompleted": 0,
   "booksReading": 1,
   "booksPaused": 0,
@@ -17,11 +17,11 @@
       "totalPages": 720,
       "currentPage": 209,
       "progress": 29.03,
-      "totalStrikes": 0,
-      "totalPagesRead": 0,
-      "firstStrike": null,
-      "lastStrike": null,
-      "averagePagesPerStrike": 0
+      "totalStrikes": 1,
+      "totalPagesRead": 9,
+      "firstStrike": "2026-07-17",
+      "lastStrike": "2026-07-17",
+      "averagePagesPerStrike": 9
     }
   ]
 }

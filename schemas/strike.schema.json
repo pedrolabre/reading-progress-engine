@@ -58,6 +58,10 @@
         "tired",
         "excited"
       ]
+    },
+    "reread": {
+      "type": "boolean",
+      "description": "Optional flag marking a session that intentionally rereads previously read pages."
     }
   },
   "$defs": {

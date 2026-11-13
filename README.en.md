@@ -17,8 +17,8 @@
 <div align="center">
 
 [![JSON](https://img.shields.io/badge/JSON-Data-4B9ED9?style=for-the-badge&logo=json&logoColor=white)](#-how-does-it-work)
-[![React](https://img.shields.io/badge/React-18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](#-how-does-it-work)
-[![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=for-the-badge&logo=vite&logoColor=white)](#-how-does-it-work)
+[![React](https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](#-how-does-it-work)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white)](#-how-does-it-work)
 [![GitHub Pages](https://img.shields.io/badge/Deploy-GitHub%20Pages-222222?style=for-the-badge&logo=githubpages&logoColor=white)](#-static-deploy)
 
 </div>
@@ -54,10 +54,11 @@ No database. No accounts. No mandatory APIs. Just structured data, versioned by 
 
 1. [🎯 Why does it exist?](#-why-does-it-exist)
 2. [⚙️ How does it work?](#-how-does-it-work)
-3. [📁 Project Structure](#-project-structure)
-4. [🚀 Static Deploy](#-static-deploy)
-5. [🧠 Design Decisions](#-design-decisions)
-6. [✅ Status](#-status)
+3. [▶️ How to run](#-how-to-run)
+4. [📁 Project Structure](#-project-structure)
+5. [🚀 Static Deploy](#-static-deploy)
+6. [🧠 Design Decisions](#-design-decisions)
+7. [✅ Status](#-status)
 
 ---
 
@@ -73,10 +74,9 @@ The idea started with a simple scenario:
 
 From this, a broader vision emerged:
 
-- What if, a year from now, I could query: *"all the fantasy books I read in 2026"*?
-- What if I could see: *"how many pages I read in March"*?
-- What if I could filter: *"paused books"*, *"most read authors"*, *"completed series"*?
-- And all this **without a database** — just by reading JSON files?
+- **What the web app already answers today:** explore your catalog by category, genre, status (*reading*, *paused*, *completed*, etc.), author (including multi-author books and case/accent normalization), **publication year**, **reading year**, and tags; sort in Portuguese locale order; inspect each book's session timeline with divergence alerts when sessions go past `currentPage`; and generate commit-ready JSON files (including an automatic updated Book JSON suggestion when logging a session).
+- **What the data model already supports via `jq` and is planned for `/stats`:** detailed period aggregations such as *"how many pages I read in March"*, *"most read authors"* rankings, and *"completed series"* summaries (see query recipes in `docs/SPEC.md`).
+- And all this **without a database** — just by reading Git-versioned JSON files.
 
 That is what the Reading Progress Engine is.
 
@@ -178,12 +178,43 @@ Reading data is organized as JSON files within the repository:
 
 The application serves two purposes:
 
-1. **Data generation** — Forms that produce valid JSON files, with the correct name, path, and structure. You fill out the form, the app generates the file, and you commit it manually.
-2. **Data visualization** — The app reads all JSON files from the repository and builds an interactive visual library. Sorting, filtering, and exploring are the responsibility of the application — they are not stored in the data files. The library view syncs filters and sorting with the URL, allowing an exploration state to be shared or restored through query params.
+1. **Data generation** — Forms that produce valid JSON files, with the correct name, path, and structure. When logging a strike for an existing book, the form pre-fills `startPage`, validates `endPage <= totalPages`, suggests the next free same-day sequence, and generates an **updated Book JSON** ready to copy or download.
+2. **Data visualization** — The app reads all JSON files from the repository and builds an interactive visual library. Locale-aware sorting, combined filters (including publication year and reading year), and book-vs-session coherence alerts are computed at runtime and synced with the URL through query params.
 
 ### ✍️ The commit is manual
 
 This is intentional. The web application **does not** push to GitHub. It generates files. You make the commit. This keeps the flow simple, transparent, and under your control.
+
+---
+
+## ▶️ How to run
+
+**Requirement:** Node.js `>= 20.19.0`.
+
+```bash
+# 1. Install dependencies and start the web app locally
+cd web
+npm ci
+npm run dev
+```
+
+```bash
+# 2. Validate schemas, cross-file rules, and library index freshness (repo root)
+node scripts/validate.js --check-library
+
+# 3. Regenerate the deterministic data/library.json index
+node scripts/generate-library.js
+
+# 4. Run the 20-test regression suite (zero extra dependencies)
+node --test tests/regressao.test.mjs
+```
+
+```bash
+# 5. Run ESLint and build the production bundle
+cd web
+npm run lint
+npm run build
+```
 
 ---
 
@@ -192,6 +223,7 @@ This is intentional. The web application **does not** push to GitHub. It generat
 ```text
 reading-progress-engine/
 |-- .github/
+|   |-- dependabot.yml
 |   `-- workflows/
 |       |-- deploy-pages.yml
 |       `-- validate.yml
@@ -204,10 +236,15 @@ reading-progress-engine/
 |-- examples/
 |-- schemas/
 |-- scripts/
+|-- tests/
+|   `-- regressao.test.mjs
 `-- web/
+    |-- eslint.config.js
     |-- index.html
     |-- package.json
     |-- package-lock.json
+    |-- public/
+    |   `-- favicon.svg
     |-- vite.config.js
     `-- src/
         |-- App.jsx
@@ -234,6 +271,7 @@ reading-progress-engine/
             |-- bookForm.js
             |-- categoryForm.js
             |-- clipboard.js
+            |-- compareText.js
             |-- download.js
             |-- filePaths.js
             |-- jsonGenerator.js
@@ -241,6 +279,7 @@ reading-progress-engine/
             |-- libraryFilters.js
             |-- libraryLoader.js
             |-- libraryMetrics.js
+            |-- libraryNormalization.js
             |-- librarySorting.js
             |-- libraryUrlState.js
             |-- slugify.js
@@ -255,9 +294,9 @@ reading-progress-engine/
 
 The MVP is published as a static SPA on GitHub Pages via GitHub Actions.
 
-- `.github/workflows/validate.yml` validates data and builds on `push` and `pull_request`.
-- `.github/workflows/deploy-pages.yml` runs on `push` to `main` and on manual trigger.
-- The deploy uses Node `20.19.0`, validates the data, regenerates `data/library.json`, fails if the generated index is different, checks JavaScript syntax, and builds `web/`.
+- `.github/workflows/validate.yml` validates data and index freshness (`--check-library`), audits production dependencies, runs `npm run lint`, executes all 20 regression tests, and builds `web/` on `push` to `main`, `pull_request`, and `workflow_call`.
+- `.github/workflows/deploy-pages.yml` reuses `validate.yml` before building and deploying to GitHub Pages on `push` to `main` or manual dispatch.
+- The build automatically generates `web/dist/404.html` as an SPA fallback so direct links and reloads on routes like `/book/<slug>` and `/new/strike` work on static hosting.
 - The Pages build uses the base path `/reading-progress-engine/`, compatible with project GitHub Pages.
 - The published artifact is only `web/dist`.
 

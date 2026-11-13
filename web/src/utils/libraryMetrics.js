@@ -1,3 +1,5 @@
+import { compareCodePoint } from './compareText.js';
+
 const STATUS_COUNT_FIELDS = [
   { status: 'completed', field: 'booksCompleted' },
   { status: 'reading', field: 'booksReading' },
@@ -52,7 +54,7 @@ export function createRuntimeBookMetrics(libraryData) {
       const strikes = getBookStrikes(libraryData, bookRecord);
       return createBookMetricRecord(bookRecord, strikes);
     })
-    .sort((left, right) => compareText(left.slug, right.slug));
+    .sort((left, right) => compareCodePoint(left.slug, right.slug));
 }
 
 export function createBookMetricRecord(bookRecord, strikes = []) {
@@ -77,6 +79,9 @@ export function calculateBookMetrics(bookData, strikes = []) {
   const totalPagesRead = calculateTotalPagesRead(strikes);
   const firstStrike = getFirstStrikeDate(strikes);
   const lastStrike = getLastStrikeDate(strikes);
+  const highestStrike = getHighestEndPageStrike(strikes);
+  const highestStrikeEndPage = highestStrike ? highestStrike.data.endPage : null;
+  const strikePageDivergence = createStrikePageDivergence(currentPage, highestStrike);
   const activityDates = createActivityDates(bookData, firstStrike, lastStrike);
 
   return {
@@ -92,6 +97,8 @@ export function calculateBookMetrics(bookData, strikes = []) {
     totalPagesRead,
     firstStrike,
     lastStrike,
+    highestStrikeEndPage,
+    strikePageDivergence,
     averagePagesPerStrike: calculateAveragePagesPerStrike(totalPagesRead, totalStrikes),
     activityDates,
   };
@@ -145,7 +152,7 @@ export function createLibraryMetricsSnapshot(metrics) {
       firstActivityDate: book.metrics.activityDates.firstActivityDate,
       lastActivityDate: book.metrics.activityDates.lastActivityDate,
     })),
-    warnings: [...metrics.warnings].sort(compareText),
+    warnings: [...metrics.warnings].sort(compareCodePoint),
   };
 }
 
@@ -160,7 +167,7 @@ function createRuntimeLibrarySummary(libraryData, books) {
       book.metrics.activityDates.lastActivityDate,
     ])
     .filter(isDateText)
-    .sort(compareText);
+    .sort(compareCodePoint);
 
   return {
     totalBooks: books.length,
@@ -209,6 +216,14 @@ function collectRuntimeMetricWarnings(libraryData, summary, books) {
   }
 
   for (const book of books) {
+    const divergence = book.metrics?.strikePageDivergence;
+
+    if (divergence) {
+      warnings.push(
+        `[strike-end-after-current-page] ${divergence.strikePath || book.path} (endPage): ${divergence.message} (${book.path})`
+      );
+    }
+
     const libraryBook = book.libraryBook || libraryData?.libraryBooksBySlug?.get(book.slug);
 
     if (!libraryBook) {
@@ -246,7 +261,7 @@ function collectRuntimeMetricWarnings(libraryData, summary, books) {
     }
   }
 
-  return warnings.sort(compareText);
+  return warnings.sort(compareCodePoint);
 }
 
 function compareNumberField(warnings, path, label, libraryValue, runtimeValue) {
@@ -287,14 +302,53 @@ function getBookStrikes(libraryData, bookRecord) {
 
 function sortStrikeRecords(strikes) {
   return [...strikes].sort((left, right) => {
-    const byDate = compareText(left?.data?.date || '', right?.data?.date || '');
+    const byDate = compareCodePoint(left?.data?.date || '', right?.data?.date || '');
 
     if (byDate !== 0) {
       return byDate;
     }
 
-    return compareText(left?.path || left?.id || '', right?.path || right?.id || '');
+    return compareCodePoint(left?.path || left?.id || '', right?.path || right?.id || '');
   });
+}
+
+function getHighestEndPageStrike(strikes) {
+  let highest = null;
+
+  for (const strike of strikes) {
+    const endPage = strike?.data?.endPage;
+
+    if (!Number.isInteger(endPage)) {
+      continue;
+    }
+
+    if (!highest || endPage >= highest.data.endPage) {
+      highest = strike;
+    }
+  }
+
+  return highest;
+}
+
+function createStrikePageDivergence(currentPage, highestStrike) {
+  if (!highestStrike || !Number.isInteger(highestStrike.data?.endPage)) {
+    return null;
+  }
+
+  const strikeEndPage = highestStrike.data.endPage;
+
+  if (strikeEndPage <= currentPage) {
+    return null;
+  }
+
+  return {
+    code: 'strike-end-after-current-page',
+    strikeEndPage,
+    currentPage,
+    strikePath: highestStrike.path || '',
+    strikeDate: highestStrike.data.date || null,
+    message: `Sessão registrada até a página ${strikeEndPage}; livro declarado na página ${currentPage}.`,
+  };
 }
 
 function getFirstStrikeDate(strikes) {
@@ -308,7 +362,7 @@ function getLastStrikeDate(strikes) {
 function createActivityDates(bookData, firstStrike, lastStrike) {
   const dates = [bookData.startDate, bookData.endDate, firstStrike, lastStrike]
     .filter(isDateText)
-    .sort(compareText);
+    .sort(compareCodePoint);
 
   return {
     startDate: isDateText(bookData.startDate) ? bookData.startDate : null,
@@ -342,19 +396,4 @@ function formatValue(value) {
   }
 
   return String(value);
-}
-
-function compareText(left, right) {
-  const leftText = String(left);
-  const rightText = String(right);
-
-  if (leftText < rightText) {
-    return -1;
-  }
-
-  if (leftText > rightText) {
-    return 1;
-  }
-
-  return 0;
 }

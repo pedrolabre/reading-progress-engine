@@ -4,7 +4,7 @@ function LibrarySortControls({ activeOption, options, sortId, onSortChange }) {
   return (
     <div className="library-sort-controls" role="group" aria-labelledby="library-sort-label">
       <label htmlFor="library-sort" id="library-sort-label">
-        Ordenar biblioteca
+        Ordenar
       </label>
       <select
         id="library-sort"
@@ -19,7 +19,7 @@ function LibrarySortControls({ activeOption, options, sortId, onSortChange }) {
           </option>
         ))}
       </select>
-      <p aria-live="polite" id="library-sort-status">
+      <p aria-live="polite" className="visually-hidden" id="library-sort-status">
         {activeOption.activeText}
       </p>
     </div>

@@ -17,8 +17,8 @@
 <div align="center">
 
 [![JSON](https://img.shields.io/badge/JSON-Data-4B9ED9?style=for-the-badge&logo=json&logoColor=white)](#-como-funciona)
-[![React](https://img.shields.io/badge/React-18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](#-como-funciona)
-[![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=for-the-badge&logo=vite&logoColor=white)](#-como-funciona)
+[![React](https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](#-como-funciona)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white)](#-como-funciona)
 [![GitHub Pages](https://img.shields.io/badge/Deploy-GitHub%20Pages-222222?style=for-the-badge&logo=githubpages&logoColor=white)](#-deploy-estático)
 
 </div>
@@ -54,10 +54,11 @@ Sem banco de dados. Sem contas. Sem APIs obrigatórias. Apenas dados estruturado
 
 1. [🎯 Por que existe?](#-por-que-existe)
 2. [⚙️ Como funciona?](#-como-funciona)
-3. [📁 Estrutura do Projeto](#-estrutura-do-projeto)
-4. [🚀 Deploy estático](#-deploy-estático)
-5. [🧠 Decisões de design](#-decisões-de-design)
-6. [✅ Status](#-status)
+3. [▶️ Como rodar](#-como-rodar)
+4. [📁 Estrutura do Projeto](#-estrutura-do-projeto)
+5. [🚀 Deploy estático](#-deploy-estático)
+6. [🧠 Decisões de design](#-decisões-de-design)
+7. [✅ Status](#-status)
 
 ---
 
@@ -73,10 +74,9 @@ A ideia começou com um cenário simples:
 
 A partir disso, uma visão mais ampla surgiu:
 
-- E se, daqui a um ano, eu pudesse consultar: *"todos os livros de fantasia que li em 2026"*?
-- E se pudesse ver: *"quantas páginas li em março"*?
-- E se pudesse filtrar: *"livros pausados"*, *"autores mais lidos"*, *"séries concluídas"*?
-- E tudo isso **sem banco de dados** — apenas lendo arquivos JSON?
+- **O que o site já responde hoje:** explorar o acervo por categoria, gênero, status (*em leitura*, *pausado*, *concluído*, etc.), autor (incluindo livros com múltiplos autores e normalização de caixa/acentos), **ano de publicação**, **ano de leitura** e tags; ordenar em português; ver a linha do tempo de sessões de cada livro com detecção de divergência entre sessões e `currentPage`; e gerar JSONs prontos para commit (incluindo sugestão automática do JSON atualizado do livro ao registrar uma sessão).
+- **O que o modelo de dados já suporta via `jq` e entra na etapa futura `/stats`:** agregações temporais detalhadas como *"quantas páginas li em março"*, rankings de *"autores mais lidos"* e painéis consolidados de *"séries concluídas"* (veja as receitas de consulta em `docs/SPEC.md`).
+- E tudo isso **sem banco de dados** — apenas lendo arquivos JSON versionados no Git.
 
 É isso que o Reading Progress Engine é.
 
@@ -178,12 +178,43 @@ Os dados de leitura são organizados como arquivos JSON dentro do repositório:
 
 A aplicação tem dois propósitos:
 
-1. **Geração de dados** — Formulários que produzem arquivos JSON válidos, com o nome correto, caminho e estrutura. Você preenche o formulário, o app gera o arquivo, e você faz o commit manualmente.
-2. **Visualização de dados** — O app lê todos os arquivos JSON do repositório e constrói uma biblioteca visual interativa. Ordenação, filtros e exploração são responsabilidade da aplicação — não ficam armazenados nos arquivos de dados. A visualização da biblioteca sincroniza filtros e ordenação com a URL, permitindo compartilhar ou restaurar a exploração por query params.
+1. **Geração de dados** — Formulários que produzem arquivos JSON válidos, com o nome correto, caminho e estrutura. Ao registrar um strike para um livro existente, o formulário pré-preenche a página inicial, valida o limite de `totalPages`, sugere a próxima sequência livre na data e exibe também o **JSON atualizado do livro** pronto para copiar ou baixar.
+2. **Visualização de dados** — O app lê todos os arquivos JSON do repositório e constrói uma biblioteca visual interativa. Ordenação em `pt-BR`, filtros combinados (incluindo ano de publicação e ano de leitura) e alertas de coerência entre livro e sessões são calculados em tempo de execução e sincronizados com a URL por query params.
 
 ### ✍️ O commit é manual
 
 Isso é intencional. A aplicação web **não** faz push no GitHub. Ela gera arquivos. Você faz o commit. Isso mantém o fluxo simples, transparente e sob seu controle.
+
+---
+
+## ▶️ Como rodar
+
+**Pré-requisito:** Node.js `>= 20.19.0`.
+
+```bash
+# 1. Instalar dependências e abrir a aplicação web localmente
+cd web
+npm ci
+npm run dev
+```
+
+```bash
+# 2. Validar schemas, regras entre arquivos e índice (na raiz do repositório)
+node scripts/validate.js --check-library
+
+# 3. Regenerar o índice determinístico data/library.json
+node scripts/generate-library.js
+
+# 4. Rodar a bateria de 20 testes de regressão (sem dependências extras)
+node --test tests/regressao.test.mjs
+```
+
+```bash
+# 5. Rodar lint e build de produção da aplicação web
+cd web
+npm run lint
+npm run build
+```
 
 ---
 
@@ -192,6 +223,7 @@ Isso é intencional. A aplicação web **não** faz push no GitHub. Ela gera arq
 ```text
 reading-progress-engine/
 |-- .github/
+|   |-- dependabot.yml
 |   `-- workflows/
 |       |-- deploy-pages.yml
 |       `-- validate.yml
@@ -204,10 +236,15 @@ reading-progress-engine/
 |-- examples/
 |-- schemas/
 |-- scripts/
+|-- tests/
+|   `-- regressao.test.mjs
 `-- web/
+    |-- eslint.config.js
     |-- index.html
     |-- package.json
     |-- package-lock.json
+    |-- public/
+    |   `-- favicon.svg
     |-- vite.config.js
     `-- src/
         |-- App.jsx
@@ -234,6 +271,7 @@ reading-progress-engine/
             |-- bookForm.js
             |-- categoryForm.js
             |-- clipboard.js
+            |-- compareText.js
             |-- download.js
             |-- filePaths.js
             |-- jsonGenerator.js
@@ -241,6 +279,7 @@ reading-progress-engine/
             |-- libraryFilters.js
             |-- libraryLoader.js
             |-- libraryMetrics.js
+            |-- libraryNormalization.js
             |-- librarySorting.js
             |-- libraryUrlState.js
             |-- slugify.js
@@ -255,9 +294,9 @@ reading-progress-engine/
 
 O MVP é publicado como SPA estática no GitHub Pages por GitHub Actions.
 
-- `.github/workflows/validate.yml` valida dados e build em `push` e `pull_request`.
-- `.github/workflows/deploy-pages.yml` roda em `push` na `main` e em acionamento manual.
-- O deploy usa Node `20.19.0`, valida os dados, regenera `data/library.json`, falha se o índice gerado ficar diferente, checa sintaxe JavaScript e faz o build de `web/`.
+- `.github/workflows/validate.yml` valida dados e índice (`--check-library`), audita dependências de produção, executa `npm run lint`, roda os 20 testes de regressão e faz o build em `push` na `main`, `pull_request` e `workflow_call`.
+- `.github/workflows/deploy-pages.yml` reutiliza `validate.yml` antes de compilar e publicar no GitHub Pages em `push` na `main` ou acionamento manual.
+- O build gera automaticamente `web/dist/404.html` como fallback da SPA para suportar links diretos e recarregamento em rotas como `/book/<slug>` e `/new/strike`.
 - O build de Pages usa o base path `/reading-progress-engine/`, compatível com GitHub Pages de projeto.
 - O artifact publicado é somente `web/dist`.
 

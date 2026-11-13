@@ -136,9 +136,24 @@
   display: block;
   margin-top: 2px;
   color: var(--color-muted);
+  font-family: var(--font-sans);
   font-size: 0.62rem;
   font-weight: 800;
   line-height: 1.2;
+}
+
+.book-detail-summary .book-divergence-warning {
+  display: grid;
+  gap: 3px;
+  padding: 7px 9px;
+  font-size: 0.76rem;
+}
+
+.book-detail-summary .book-divergence-warning p {
+  margin: 0;
+  color: var(--color-text);
+  font-weight: 750;
+  line-height: 1.35;
 }
 
 .book-detail-metadata {

@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useMemo } from 'react';
 import { Link, NavLink, Route, Routes, useSearchParams } from 'react-router';
 
 import LibraryFilterControls from './components/LibraryFilterControls.jsx';
@@ -10,7 +10,6 @@ import CategoryFormPage from './pages/CategoryFormPage.jsx';
 import StrikeFormPage from './pages/StrikeFormPage.jsx';
 import {
   LIBRARY_LOAD_STATUS,
-  createLibraryLoadingState,
   loadLibraryData,
 } from './utils/libraryLoader.js';
 import {
@@ -43,7 +42,7 @@ function App() {
   return (
     <div className="app-shell">
       <a className="skip-link" href="#conteudo-principal">
-        Pular para o conteudo principal
+        Pular para o conteúdo principal
       </a>
 
       <header className="site-header">
@@ -52,7 +51,7 @@ function App() {
           <span className="brand-tagline">Structured reading data</span>
         </Link>
 
-        <nav className="primary-nav" aria-label="Navegacao principal">
+        <nav className="primary-nav" aria-label="Navegação principal">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -84,14 +83,10 @@ function App() {
 
 function LibraryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [libraryState, setLibraryState] = useState(() => createLibraryLoadingState());
+  const libraryState = useMemo(() => loadLibraryData(), []);
   const libraryUrlState = parseLibraryUrlState(searchParams);
   const currentLibrarySearch = searchParams.toString();
   const canonicalLibrarySearch = createLibrarySearchParams(libraryUrlState).toString();
-
-  useEffect(() => {
-    setLibraryState(loadLibraryData());
-  }, []);
 
   useEffect(() => {
     if (canonicalLibrarySearch !== currentLibrarySearch) {
@@ -105,9 +100,10 @@ function LibraryPage() {
 
   return (
     <Page
+      documentTitle="Biblioteca · Reading Progress Engine"
       eyebrow="Biblioteca"
       title="Sua biblioteca"
-      description="Acompanhe cada leitura a partir dos JSONs versionados no seu repositorio."
+      description="Acompanhe cada leitura a partir dos JSONs versionados no seu repositório."
     >
       <div className="library-page-body">
         <LibraryView
@@ -159,12 +155,12 @@ function LibraryView({
       >
         <div>
           <p className="panel-label">Biblioteca local</p>
-          <h2 id="library-error-title">Biblioteca nao carregou</h2>
+          <h2 id="library-error-title">Biblioteca não carregou</h2>
           <p>{errorMessage}</p>
           <p>
             Corrija os JSONs em <code>data/books</code>, <code>data/categories</code>,
             <code>data/strikes</code> ou <code>data/library.json</code> e recarregue a
-            pagina.
+            página.
           </p>
         </div>
         {details.length > 0 ? <WarningList warnings={details} /> : null}
@@ -224,11 +220,11 @@ function LibraryView({
 
           <dl className="library-totals" aria-label="Resumo da biblioteca">
             <div>
-              <dt>Sessoes documentadas</dt>
+              <dt>Sessões documentadas</dt>
               <dd>{runtimeMetrics.summary.totalStrikes}</dd>
             </div>
             <div>
-              <dt>Paginas documentadas</dt>
+              <dt>Páginas documentadas</dt>
               <dd>{runtimeMetrics.summary.totalPagesRead}</dd>
             </div>
             <div>
@@ -249,7 +245,7 @@ function LibraryView({
       </section>
 
       {runtimeMetrics.books.length > 0 ? (
-        <aside className="library-sidebar" aria-label="Filtros da biblioteca">
+        <section className="library-sidebar" aria-label="Filtros da biblioteca">
           <LibraryFilterControls
             activeFilterCount={activeFilterCount}
             filters={activeFilters}
@@ -259,7 +255,7 @@ function LibraryView({
             onClearFilters={handleLibraryFiltersClear}
             onToggleFilter={handleLibraryFilterToggle}
           />
-        </aside>
+        </section>
       ) : null}
     </>
   );
@@ -274,7 +270,7 @@ function LibraryNoFilterMatches({ onClearFilters }) {
       <div>
         <h3>Nenhum livro com esses filtros</h3>
         <p>
-          Os livros continuam carregados. Limpe os filtros ou remova uma opcao para
+          Os livros continuam carregados. Limpe os filtros ou remova uma opção para
           ver o acervo novamente.
         </p>
       </div>
@@ -295,8 +291,8 @@ function RuntimeWarnings({ warnings }) {
     <details className="runtime-warnings">
       <summary>{formatWarningCount(warnings.length)}</summary>
       <p className="runtime-warning-note">
-        A biblioteca abriu, mas encontrou inconsistencias recuperaveis. Revise os
-        arquivos indicados antes do proximo commit de dados.
+        A biblioteca abriu, mas encontrou inconsistências recuperáveis. Revise os
+        arquivos indicados antes do próximo commit de dados.
       </p>
       <WarningList warnings={warnings} />
     </details>
@@ -316,9 +312,10 @@ function WarningList({ warnings }) {
 function NotFoundPage() {
   return (
     <Page
+      documentTitle="Página indisponível · Reading Progress Engine"
       eyebrow="404"
-      title="Pagina indisponivel"
-      description="A rota solicitada nao existe nesta aplicacao."
+      title="Página indisponível"
+      description="A rota solicitada não existe nesta aplicação."
       actions={
         <Link className="button-link button-link-primary" to="/">
           Voltar para a biblioteca
@@ -326,18 +323,19 @@ function NotFoundPage() {
       }
     >
       <section className="panel">
-        <p className="panel-label">Rotas disponiveis</p>
+        <p className="panel-label">Rotas disponíveis</p>
         <RouteList />
       </section>
     </Page>
   );
 }
 
-function Page({ eyebrow, title, description, actions, children }) {
+function Page({ documentTitle, eyebrow, title, description, actions, children }) {
   const titleId = useId();
 
   return (
     <section className="page-layout" aria-labelledby={titleId}>
+      {documentTitle ? <title>{documentTitle}</title> : null}
       <div className="page-header">
         <div className="page-copy">
           <p className="eyebrow">{eyebrow}</p>
@@ -375,7 +373,7 @@ function formatLibraryErrorMessage(error) {
   const message = error?.message || '';
 
   if (!message || message === 'Library data could not be loaded.') {
-    return 'A biblioteca encontrou um JSON invalido, um caminho inesperado ou um dado obrigatorio ausente.';
+    return 'A biblioteca encontrou um JSON inválido, um caminho inesperado ou um dado obrigatório ausente.';
   }
 
   return message;

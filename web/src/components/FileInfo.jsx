@@ -24,8 +24,8 @@ function FileInfo({ fileName, path, slug }) {
         ) : null}
       </dl>
       <p className="manual-commit-note">
-        O app nao salva no repositorio: copie ou baixe o JSON, coloque no caminho
-        indicado e faca o commit manualmente.
+        O app não salva no repositório: copie ou baixe o JSON, coloque no caminho
+        indicado e faça o commit manualmente.
       </p>
     </>
   );

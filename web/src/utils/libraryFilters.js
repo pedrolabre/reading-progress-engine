@@ -1,28 +1,33 @@
+import { compareText } from './compareText.js';
+
 export const LIBRARY_FILTER_GROUP = {
   CATEGORY: 'categories',
   GENRE: 'genres',
   STATUS: 'statuses',
   AUTHOR: 'authors',
   YEAR: 'years',
+  READING_YEAR: 'readingYears',
   TAG: 'tags',
 };
 
 export const LIBRARY_FILTER_GROUPS = [
   { id: LIBRARY_FILTER_GROUP.CATEGORY, label: 'Categoria' },
-  { id: LIBRARY_FILTER_GROUP.GENRE, label: 'Genero' },
+  { id: LIBRARY_FILTER_GROUP.GENRE, label: 'Gênero' },
   { id: LIBRARY_FILTER_GROUP.STATUS, label: 'Status' },
   { id: LIBRARY_FILTER_GROUP.AUTHOR, label: 'Autor' },
-  { id: LIBRARY_FILTER_GROUP.YEAR, label: 'Ano' },
+  { id: LIBRARY_FILTER_GROUP.YEAR, label: 'Ano de publicação' },
+  { id: LIBRARY_FILTER_GROUP.READING_YEAR, label: 'Ano de leitura' },
   { id: LIBRARY_FILTER_GROUP.TAG, label: 'Tags' },
 ];
 
 const LIBRARY_FILTER_GROUP_IDS = LIBRARY_FILTER_GROUPS.map((group) => group.id);
+const DATE_YEAR_PATTERN = /^(\d{4})-\d{2}-\d{2}$/;
 
 const STATUS_LABELS = {
   'to-read': 'Quero ler',
   reading: 'Em leitura',
   paused: 'Pausado',
-  completed: 'Concluido',
+  completed: 'Concluído',
   dropped: 'Abandonado',
 };
 
@@ -38,9 +43,9 @@ export function normalizeLibraryFilters(filters = {}) {
 
   for (const groupId of LIBRARY_FILTER_GROUP_IDS) {
     const values = Array.isArray(filters[groupId]) ? filters[groupId] : [];
-    normalized[groupId] = [...new Set(values.map(normalizeFilterValue).filter(Boolean))].sort(
-      compareText
-    );
+    normalized[groupId] = [
+      ...new Set(values.map((value) => normalizeFilterValueForGroup(groupId, value)).filter(Boolean)),
+    ].sort(compareText);
   }
 
   return normalized;
@@ -53,7 +58,7 @@ export function toggleLibraryFilterValue(filters, groupId, value) {
     return normalized;
   }
 
-  const valueText = normalizeFilterValue(value);
+  const valueText = normalizeFilterValueForGroup(groupId, value);
 
   if (!valueText) {
     return normalized;
@@ -117,6 +122,25 @@ export function filterLibraryBooks(books = [], filters = {}) {
   );
 }
 
+export function splitAuthors(authorText) {
+  if (typeof authorText !== 'string') {
+    return [];
+  }
+
+  return authorText
+    .split(/[,;]/)
+    .map((part) => part.trim().replace(/\s+/g, ' '))
+    .filter(Boolean);
+}
+
+export function normalizeAuthorKey(authorName) {
+  return normalizeFilterValue(authorName)
+    .replace(/\s+/g, ' ')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 function matchesFilterGroup(book, groupId, filters) {
   const selectedValues = filters[groupId] || [];
 
@@ -149,11 +173,20 @@ function getBookFilterEntries(book, groupId) {
   }
 
   if (groupId === LIBRARY_FILTER_GROUP.AUTHOR) {
-    return compactEntries([createFilterEntry(metrics.author || bookData.author)]);
+    const authorNames = splitAuthors(metrics.author || bookData.author);
+    return compactEntries(
+      authorNames.map((name) => createFilterEntry(normalizeAuthorKey(name), name))
+    );
   }
 
   if (groupId === LIBRARY_FILTER_GROUP.YEAR) {
     return compactEntries([createFilterEntry(bookData.year, formatYearLabel(bookData.year))]);
+  }
+
+  if (groupId === LIBRARY_FILTER_GROUP.READING_YEAR) {
+    return compactEntries(
+      extractReadingYears(book).map((year) => createFilterEntry(year, year))
+    );
   }
 
   if (groupId === LIBRARY_FILTER_GROUP.TAG) {
@@ -161,6 +194,36 @@ function getBookFilterEntries(book, groupId) {
   }
 
   return [];
+}
+
+function extractReadingYears(book) {
+  const years = new Set();
+  const strikes = Array.isArray(book?.strikes) ? book.strikes : [];
+
+  for (const strike of strikes) {
+    const year = extractYearFromDate(strike?.data?.date);
+
+    if (year) {
+      years.add(year);
+    }
+  }
+
+  const endYear = extractYearFromDate(book?.data?.endDate);
+
+  if (endYear) {
+    years.add(endYear);
+  }
+
+  return [...years];
+}
+
+function extractYearFromDate(dateText) {
+  if (typeof dateText !== 'string') {
+    return '';
+  }
+
+  const match = DATE_YEAR_PATTERN.exec(dateText.trim());
+  return match ? match[1] : '';
 }
 
 function addFilterOption(optionMap, entry) {
@@ -235,6 +298,14 @@ function formatYearLabel(value) {
   return Number.isFinite(value) ? String(value) : '';
 }
 
+function normalizeFilterValueForGroup(groupId, value) {
+  if (groupId === LIBRARY_FILTER_GROUP.AUTHOR) {
+    return normalizeAuthorKey(value);
+  }
+
+  return normalizeFilterValue(value);
+}
+
 function normalizeFilterValue(value) {
   if (value === null || value === undefined) {
     return '';
@@ -249,7 +320,10 @@ function sortFilterOptions(options, groupId) {
       return getStatusRank(left.value) - getStatusRank(right.value) || compareText(left.label, right.label);
     }
 
-    if (groupId === LIBRARY_FILTER_GROUP.YEAR) {
+    if (
+      groupId === LIBRARY_FILTER_GROUP.YEAR ||
+      groupId === LIBRARY_FILTER_GROUP.READING_YEAR
+    ) {
       return Number(left.value) - Number(right.value);
     }
 
@@ -259,19 +333,4 @@ function sortFilterOptions(options, groupId) {
 
 function getStatusRank(status) {
   return STATUS_RANK.has(status) ? STATUS_RANK.get(status) : STATUS_ORDER.length;
-}
-
-function compareText(left, right) {
-  const leftText = String(left).toLocaleLowerCase('pt-BR');
-  const rightText = String(right).toLocaleLowerCase('pt-BR');
-
-  if (leftText < rightText) {
-    return -1;
-  }
-
-  if (leftText > rightText) {
-    return 1;
-  }
-
-  return 0;
 }
